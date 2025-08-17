@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracciamento Consegne</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .box {
+      background-color: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 10px;
+    }
+
+    input[type="date"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .months-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .month-card {
+      background-color: #fff;
+      border-left: 5px solid #007bff;
+      border-radius: 8px;
+      padding: 15px;
+      flex: 1 1 280px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .month-card h3 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #007bff;
+    }
+
+    .month-card ul {
+      padding-left: 18px;
+    }
+
+    .month-card p {
+      margin: 5px 0;
+      font-weight: bold;
+    }
+
+    @media (max-width: 600px) {
+      .months-grid {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📦 Tracciamento Consegne Giornaliero</h1>
+
+    <div class="box">
+      <label for="data">Data:</label>
+      <input type="date" id="data" />
+
+      <label for="pacchi">Pacchi consegnati:</label>
+      <input type="number" id="pacchi" min="0" />
+
+      <button onclick="aggiungiConsegna()">➕ Aggiungi Consegna</button>
+    </div>
+
+    <div class="box">
+      <h2>📊 Resoconto Mensile</h2>
+      <div id="resoconto" class="months-grid"></div>
+    </div>
+
+    <div class="box" style="text-align: center;">
+      <button onclick="salvaDati()">💾 Salva dati</button>
+      <button onclick="scaricaJSON()">⬇️ Esporta dati</button>
+    </div>
+  </div>
+
+  <script>
+    let consegne = JSON.parse(localStorage.getItem("consegne")) || {};
+
+    function aggiungiConsegna() {
+      const data = document.getElementById("data").value;
+      const pacchi = parseInt(document.getElementById("pacchi").value);
+
+      if (!data || isNaN(pacchi)) {
+        alert("⚠️ Inserisci una data e un numero di pacchi valido.");
+        return;
+      }
+
+      const mese = data.slice(0, 7); // YYYY-MM
+
+      if (!consegne[mese]) consegne[mese] = {};
+      consegne[mese][data] = pacchi;
+
+      salvaDati();
+      aggiornaResoconto();
+      document.getElementById("data").value = "";
+      document.getElementById("pacchi").value = "";
+    }
+
+    function aggiornaResoconto() {
+      const container = document.getElementById("resoconto");
+      container.innerHTML = "";
+
+      const mesi = Object.keys(consegne).sort();
+
+      if (mesi.length === 0) {
+        container.innerHTML = "<p>Nessun dato disponibile.</p>";
+        return;
+      }
+
+      mesi.forEach(mese => {
+        const giorni = Object.keys(consegne[mese]).sort();
+        let totalePacchi = 0;
+        let giorniLavorati = giorni.length;
+
+        let html = `<div class="month-card">
+          <h3>📅 ${mese}</h3>
+          <ul>`;
+
+        giorni.forEach(data => {
+          const pacchi = consegne[mese][data];
+          totalePacchi += pacchi;
+          html += `<li><strong>${data}</strong>: ${pacchi} pacchi</li>`;
+        });
+
+        const guadagno = giorniLavorati * 50;
+
+        html += `</ul>
+          <p>Totale pacchi: ${totalePacchi}</p>
+          <p>Giorni lavorati: ${giorniLavorati}</p>
+          <p>Guadagno: €${guadagno}</p>
+        </div>`;
+
+        container.innerHTML += html;
+      });
+    }
+
+    function salvaDati() {
+      localStorage.setItem("consegne", JSON.stringify(consegne));
+      alert("✅ Dati salvati nel browser.");
+    }
+
+    function scaricaJSON() {
+      const dati = JSON.stringify(consegne, null, 2);
+      const blob = new Blob([dati], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "consegne.json";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    // Avvia il caricamento al primo avvio
+    aggiornaResoconto();
+  </script>
+</body>
+</html>
